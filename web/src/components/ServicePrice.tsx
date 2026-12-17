@@ -1,14 +1,23 @@
-import { formatKr, getPricing } from "@/lib/data/pricing";
+import { formatServicePrice, getPricing } from "@/lib/data/pricing";
 import { useT } from "@/lib/i18n/context";
 
-export function ServicePrice({ slug }: { slug: string }) {
+export function ServicePrice({ slug, columns = false }: { slug: string; columns?: boolean }) {
   const t = useT();
-  const price = getPricing(slug);
+  const { excludingVat, includingVat } = formatServicePrice(getPricing(slug));
+  const excl = t("ekskl. mva.", "excl. VAT");
+  const incl = t("inkl. mva.", "incl. VAT");
+  if (columns) {
+    return (
+      <>
+        <span>{excludingVat}<span className="sr-only"> {excl}</span></span>
+        <span>{includingVat}<span className="sr-only"> {incl}</span></span>
+      </>
+    );
+  }
   return (
     <>
-      {price.priceKind === "above" && t("Over ", "Above ")}
-      {formatKr(price.mittbygg)}
-      {price.priceKind === "above" && t(" ekskl. mva.", " excl. VAT")}
+      <span className="whitespace-nowrap">{excludingVat} {excl}</span>{" "}
+      <span className="whitespace-nowrap">({includingVat} {incl})</span>
     </>
   );
 }

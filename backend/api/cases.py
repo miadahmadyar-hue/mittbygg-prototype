@@ -181,7 +181,7 @@ async def submit(request: Request, background: BackgroundTasks, owner: str = Dep
         evidence = case.model_dump(mode="json", exclude={"session_id", "request_id"})
         evidence.update(case_id=case_id, created=created, notice="Tilbudsforespørsel. Kundeopplysninger og AI-vurderinger er ikke faglig verifisert. Ingen kommunal innsending, bestilling eller betaling.")
         if case.slug == "bruksendring":
-            evidence["price_indication"] = "Over 25 000 kr eks. mva. Endelig omfang og pris avtales særskilt."
+            evidence["price_indication"] = "25 000 kr ekskl. mva. (31 250 kr inkl. mva.). Endelig omfang og pris avtales særskilt."
         out = io.BytesIO()
         with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as archive:
             readable = json.dumps(evidence, ensure_ascii=False, indent=2)

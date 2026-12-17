@@ -162,7 +162,7 @@ export const TILTAK: Tiltak[] = [
     desc_en: "Describe the project and get help choosing the next step",
     icon: "ai", iconClass: "warm",
     tags: [{ text: "Manuell avklaring", variant: "" }],
-    slug: "andre", available: true, category: "help",
+    slug: "andre", available: false, category: "help", hidden: true,
   },
 ];
 

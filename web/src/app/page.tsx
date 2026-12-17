@@ -234,15 +234,20 @@ export default function HomePage() {
           </div>
           <div>
             <h3>{t("Anslag for faglig bistand", "Estimated professional fees")}</h3>
-            {services.map((item) => (
-              <a key={item.slug} href={start(item.slug)} className="price-row">
-                <span>{t(item.name, item.name_en)}</span>
-                <span>
-                  <ServicePrice slug={item.slug!} />
-                </span>
-                <ArrowUpRight size={16} />
-              </a>
-            ))}
+            <div className="price-list">
+              <div className="price-heading" aria-hidden="true">
+                <span>{t("Tjeneste", "Service")}</span>
+                <span>{t("Ekskl. mva.", "Excl. VAT")}</span>
+                <span>{t("Inkl. mva.", "Incl. VAT")}</span>
+              </div>
+              {services.map((item) => (
+                <a key={item.slug} href={start(item.slug)} className="price-row">
+                  <span>{t(item.name, item.name_en)}</span>
+                  <ServicePrice slug={item.slug!} columns />
+                  <ArrowUpRight size={16} />
+                </a>
+              ))}
+            </div>
           </div>
         </section>
         <section className="bg-green-50" id="om">

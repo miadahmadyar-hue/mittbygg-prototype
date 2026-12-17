@@ -78,7 +78,7 @@ class ChatAnswer(BaseModel):
 
 class EntryAnswer(BaseModel):
     reply: str = Field(min_length=1, max_length=3000)
-    suggested_slug: Literal["vegg", "kjeller", "bruksendring", "boenhet", "tilbygg", "garasje", "anneks", "fasade", "tak", "levegg", "brygge", "geolograpport", "andre"] | None
+    suggested_slug: Literal["vegg", "kjeller", "bruksendring", "boenhet", "tilbygg", "garasje", "anneks", "fasade", "tak", "levegg", "brygge", "geolograpport"] | None
 
 
 def validated_updates(slug: str, updates: list[dict], latest: str) -> list[dict]:
@@ -144,7 +144,8 @@ boenhet = separat bolig med egen inngang og alle boligfunksjoner (også i kjelle
 bruksendring = ny bruk av andre eksisterende arealer; tilbygg = utvide huset;
 garasje = garasje; anneks = anneks/uthus;
 fasade = fasadeendring inkludert vindu/dør; tak = takarbeid; levegg = levegg;
-brygge = brygge; geolograpport = grunnforhold; andre = sammensatte eller andre prosjekter, inkludert terrasse.
+brygge = brygge; geolograpport = grunnforhold.
+Hvis ingen av veiviserne passer, returner null og foreslå å kontakte Søknadsklar.
 Kunden velger selv om forslaget passer og fortsetter til veiviseren. Ikke be dem velge
 et tiltak før de får beskrive behovet. Ikke samle alle tekniske mål her; det kommer i veiviseren.
 """

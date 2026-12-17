@@ -54,7 +54,7 @@ class ChatTests(unittest.TestCase):
         self.assertIn("engelsk", provider.call_args.kwargs["instructions"])
 
     def test_entry_cannot_return_arbitrary_navigation_or_assume_a_choice(self):
-        for target, status in [("https://example.com", 503), (None, 200)]:
+        for target, status in [("https://example.com", 503), ("andre", 503), (None, 200)]:
             with patch.dict(os.environ, {"OPENAI_API_KEY": "test"}), patch("api.project_chat.review", return_value={"reply": "What are you planning?", "suggested_slug": target}):
                 response = self.client.post("/api/ai/chat", json={**self.body, "slug": "start"}, headers=self.headers)
             self.assertEqual(response.status_code, status)

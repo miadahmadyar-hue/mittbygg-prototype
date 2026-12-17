@@ -1,10 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { getPricing, formatServicePrice } from '../src/lib/data/pricing.ts';
+import { TILTAK } from '../src/lib/data/tiltak.ts';
 
-test('change of use is quoted above 25000 rather than a fixed 10900', () => {
-  const price = getPricing('bruksendring');
-  assert.equal(price.mittbygg, 25000);
-  assert.equal(price.priceKind, 'above');
-  assert.match(formatServicePrice(price).replace(/\s/g, ' '), /^Over 25 000 kr$/);
+test('change of use shows the exact estimate with and without VAT', () => {
+  const price = formatServicePrice(getPricing('bruksendring'));
+  assert.equal(price.excludingVat.replace(/\s/g, ' '), '25 000 kr');
+  assert.equal(price.includingVat.replace(/\s/g, ' '), '31 250 kr');
+});
+
+test('new project choices exclude the retired catch-all service', () => {
+  const available = TILTAK.filter(item => item.available && !item.hidden);
+  assert.ok(available.some(item => item.slug === 'bruksendring'));
+  assert.ok(!available.some(item => item.slug === 'andre'));
 });

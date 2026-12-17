@@ -1,4 +1,5 @@
 import io
+import json
 import os
 import tempfile
 import unittest
@@ -82,6 +83,8 @@ class CasesTests(unittest.TestCase):
                     self.assertTrue(any(n.startswith("vedlegg/") for n in z.namelist()))
                     self.assertNotIn(b"<script>", z.read("saksoversikt.html"))
                     self.assertNotIn(uploaded["session_id"].encode(), z.read("saksopplysninger.json"))
+                    evidence = json.loads(z.read("saksopplysninger.json"))
+                    self.assertTrue(evidence["price_indication"].startswith("25 000 kr ekskl. mva. (31 250 kr inkl. mva.)"))
                 self.assertEqual(fresh.patch(f"/api/staff/cases/{case_id}", headers=self.staff, json={"status": "contacted"}).status_code, 200)
 
     def test_upload_ownership_and_mail_failure(self):
