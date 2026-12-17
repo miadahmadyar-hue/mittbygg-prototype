@@ -95,8 +95,8 @@ class CaseRequest(BaseModel):
     contact: Contact
     consent: Literal[True]
     address: str = Field(min_length=1, max_length=300)
-    data: dict = Field(default_factory=dict)
-    session_id: str | None = Field(default=None, max_length=100)
+    data: dict
+    session_id: str | None = Field(default=None, pattern=r"^[0-9a-f]{12}$")
 
     @field_validator("slug")
     @classmethod
@@ -108,6 +108,13 @@ class CaseRequest(BaseModel):
     @field_validator("data")
     @classmethod
     def bounded_data(cls, value):
+        prop = value.get("property")
+        # Accept both street and cadastral IDs. Demo properties have numeric IDs.
+        if not isinstance(prop, dict) or not isinstance(prop.get("bygg"), dict):
+            raise ValueError("Invalid property")
+        pattern = r"a_\d{4}_\d+_\d+_[A-Za-zÆØÅæøå-]|m_\d{4}_\d+_\d+_\d+_\d+"
+        if prop["bygg"].get("demo") or not re.fullmatch(pattern, str(prop.get("id", ""))):
+            raise ValueError("Choose a real property before requesting a quote")
         if len(json.dumps(value).encode()) > 250_000:
             raise ValueError("Case data too large")
         return value
@@ -159,7 +166,7 @@ async def submit(request: Request, background: BackgroundTasks, owner: str = Dep
     except ValueError:
         raise HTTPException(422, "Kontroller kontaktopplysningene og samtykket.")
     owner_hash = hashlib.sha256(owner.encode()).hexdigest()
-    fingerprint = hashlib.sha256(case.model_dump_json(exclude={"request_id", "session_id"}).encode()).hexdigest()
+    fingerprint = hashlib.sha256(case.model_dump_json(exclude={"request_id"}).encode()).hexdigest()
     with database() as db:
         db.execute("BEGIN IMMEDIATE")
         previous = db.execute("SELECT * FROM cases WHERE request_key=?", (str(case.request_id),)).fetchone()

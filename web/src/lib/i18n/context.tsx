@@ -44,13 +44,21 @@ export function LangProvider({ children }: { children: ReactNode }) {
   const [lang, setLangState] = useState<Lang>("no");
 
   useEffect(() => {
-    const stored = localStorage.getItem(STORAGE_KEY);
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time hydration of the persisted choice after mount
-    if (stored === "en" || stored === "no") setLangState(stored);
+    const url = new URL(location.href);
+    let choice = url.searchParams.get("lang");
+    try {
+      if (choice === "en" || choice === "no") {
+        localStorage.setItem(STORAGE_KEY, choice);
+        url.searchParams.delete("lang");
+        history.replaceState(history.state, "", url);
+      } else choice = localStorage.getItem(STORAGE_KEY);
+    } catch { /* Keep the selected language for this visit. */ }
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- browser preference after hydration
+    if (choice === "en" || choice === "no") setLangState(choice);
   }, []);
 
   useEffect(() => {
-    document.documentElement.lang = lang;
+    document.documentElement.lang = lang === "no" ? "nb" : lang;
   }, [lang]);
 
   const setLang = useCallback((l: Lang) => {

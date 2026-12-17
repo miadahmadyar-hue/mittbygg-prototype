@@ -38,3 +38,27 @@ export function applyIntakeUpdates(fields: IntakeField[], answers: IntakeAnswers
   }
   return next;
 }
+
+// Only presentation order changes. The API remains authoritative for visibility and validation.
+const firstStep: Record<string, string[]> = {
+  garasje: ["type","areal","avstand","avstand_bygg","overnatting"],
+  anneks: ["overnatting","type","areal","avstand","avstand_bygg"],
+  tilbygg: ["type","bruk","areal","avstand","egen_boenhet"],
+  kjeller: ["room","ny_bruk","rental_use","godkjent_bruk_bekreftet","drenering_status","ventilasjon_status"],
+};
+export function questionGroups(slug: string, fields: IntakeField[], answers: IntakeAnswers) {
+  const visible = activeFields(fields, answers);
+  const keys = firstStep[slug];
+  if (!keys) return [visible];
+  const first = keys.flatMap(key => visible.filter(field => field.key === key));
+  const second = visible.filter(field => !keys.includes(field.key));
+  return second.length ? [first, second] : [first];
+}
+
+export function formatAnswer(field: IntakeField, answer: IntakeValue, lang: "no" | "en") {
+  if (answer == null) return lang === "en" ? "Not provided" : "Ikke oppgitt";
+  if (typeof answer === "boolean") return lang === "en" ? (answer ? "Yes" : "No") : (answer ? "Ja" : "Nei");
+  const choice = field.choices.find(c => c.value === answer);
+  if (choice) return choice.label[lang === "en" ? 1 : 0];
+  return String(answer) + (field.unit ? " " + field.unit : "");
+}

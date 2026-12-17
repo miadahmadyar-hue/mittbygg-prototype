@@ -13,7 +13,7 @@ export async function saveDocument(blob: Blob, filename: string): Promise<void> 
   try {
     await new Promise<void>((resolve, reject) => {
       const tx = db.transaction("documents", "readwrite");
-      tx.objectStore("documents").put({ id: window.location.pathname, propertyId: window.location.pathname.split("/")[2], filename, created: new Date().toISOString(), blob });
+      tx.objectStore("documents").put({ id: window.location.pathname, propertyId: decodeURIComponent(window.location.pathname.split("/")[2]), filename, created: new Date().toISOString(), blob });
       tx.oncomplete = () => resolve();
       tx.onerror = () => reject(tx.error);
       tx.onabort = () => reject(tx.error);
@@ -36,4 +36,22 @@ export function downloadBlob(blob: Blob, filename: string) {
   a.href = url; a.download = filename;
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 60_000);
+}
+
+export async function deletePropertyDocuments(propertyId: string) {
+  const db = await openDatabase();
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction("documents", "readwrite");
+      const request = tx.objectStore("documents").openCursor();
+      request.onsuccess = () => {
+        const cursor = request.result;
+        if (!cursor) return;
+        if (cursor.value.propertyId === propertyId) cursor.delete();
+        cursor.continue();
+      };
+      tx.oncomplete = () => resolve();
+      tx.onabort = () => reject(tx.error);
+    });
+  } finally { db.close(); }
 }

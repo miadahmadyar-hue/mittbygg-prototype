@@ -33,7 +33,7 @@ CHECKLIST = {
     "applicant": "Ansvarlig søker og øvrige ansvarlige foretak engasjert",
     "application": "Søknadsvedlegg og erklæringer kontrollert av ansvarlig søker",
 }
-DETAILS = {"unit": "Leilighet / seksjon", "floor": "Etasje", "thickness": "Veggtykkelse (cm)",
+DETAILS = {"home": "Boligtype", "drawings": "Tegninger tilgjengelig", "unit": "Leilighet / seksjon", "floor": "Etasje", "thickness": "Veggtykkelse (cm)",
            "height": "Åpningshøyde (m)", "position": "Plassering og rom", "notes": "Kundens beskrivelse",
            "engineerFirm": "Ønsket / kontaktet konstruksjonsforetak", "applicantFirm": "Ønsket / kontaktet ansvarlig søker"}
 

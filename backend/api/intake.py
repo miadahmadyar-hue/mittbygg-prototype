@@ -34,7 +34,7 @@ LABELS = {
     "etasje": ("Hvor er veggen?", "Where is the wall?"),
     "etasjer_over": ("Antall etasjer over", "Number of floors above"),
     "konstruksjon": ("Hovedmateriale", "Main material"),
-    "room": ("Oppgitt godkjent bruk", "Reported approved use"),
+    "room": ("Hva er rommet godkjent som i dag?", "What is the room currently approved for?"),
     "ny_bruk": ("Ønsket bruk", "Intended use"),
     "rental_use": ("Hvordan skal utleiedelen fungere?", "How will the rental space work?"),
     "rom_areal": ("Romareal", "Room area"), "takhoyde": ("Takhøyde", "Ceiling height"),
@@ -77,8 +77,8 @@ LABELS = {
     "plan_status": ("Tillater gjeldende plan tiltaket?", "Does the current plan permit the project?"),
     "beskrivelse": ("Prosjektbeskrivelse", "Project description"),
     "timing": ("Når trenger du rapporten?", "When do you need the report?"),
-    "fra": ("Oppgitt godkjent bruk i dag", "Reported approved current use"),
-    "til": ("Ønsket ny bruk", "Intended new use"),
+    "fra": ("Hva er arealet godkjent som i dag?", "What is the space currently approved for?"),
+    "til": ("Hva vil du bruke det til?", "How will you use it?"),
     "vern_status": ("Kjent vern?", "Known heritage protection?"),
     "baerende_status": ("Berører bærevegger, dekker eller søyler?", "Affects bearing walls, floors or columns?"),
     "bolig_scope": ("Hvordan fungerer utleiedelen?", "How is the rental space arranged?"),
@@ -131,6 +131,8 @@ def fields_for(slug):
                  "choices": [{"value": v, "label": CHOICES[v]} for v in values] if values else [],
                  "min": spec.get("minimum", spec.get("exclusiveMinimum")), "exclusiveMin": "exclusiveMinimum" in spec,
                  "max": spec.get("maximum"), "minLength": spec.get("minLength", 1), "maxLength": spec.get("maxLength", 2000)}
+        if key == "areal" and slug not in ("garasje", "anneks"):
+            field["label"] = ("Areal", "Area")
         if key == "apning_bredde":
             field.update(min=0, exclusiveMin=True, max=30)
         if key in ("rental_use", "bolig_scope"):

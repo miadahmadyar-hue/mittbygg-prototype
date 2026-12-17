@@ -1,119 +1,314 @@
 "use client";
 
 import Image from "next/image";
-import Link from "next/link";
+import { useState } from "react";
+import {
+  ArrowRight,
+  ArrowUpRight,
+  ChevronDown,
+  FolderOpen,
+  Menu,
+  X,
+  MapPin,
+  ClipboardList,
+  FileCheck2,
+} from "lucide-react";
 import { Brand } from "@/components/ui/Brand";
 import { LangToggle } from "@/components/ui/LangToggle";
+import { TiltakIcon } from "@/components/ui/TiltakIcon";
+import { ServicePrice } from "@/components/ServicePrice";
 import { useT } from "@/lib/i18n/context";
+import { popular, services, useSiteLinks } from "@/lib/navigation";
+import { listPropertyIds, useProjectRevision } from "@/lib/projects";
+import { ADDRESSES } from "@/lib/data/addresses";
+import "./home.css";
 
 export default function HomePage() {
   const t = useT();
-
+  const { start, projects, website } = useSiteLinks();
+  const [menu, setMenu] = useState(false);
+  const savedHere = useProjectRevision() >= 0 && website && listPropertyIds().length > 0;
+  const links = [
+    ["tjenester", t("Tjenester", "Services")],
+    ["prosess", t("Slik fungerer det", "How it works")],
+    ["priser", t("Priser", "Pricing")],
+    ["om", t("Om oss", "About us")],
+    ["kontakt", t("Kontakt", "Contact")],
+  ];
+  const steps = [
+    [
+      MapPin,
+      t("Finn eiendommen", "Find the property"),
+      t(
+        "Søk på adressen, eller prøv en eksempelbolig. Du kan starte uten tegninger.",
+        "Search by address or try a sample home. You can start without drawings.",
+      ),
+    ],
+    [
+      ClipboardList,
+      t("Beskriv planen", "Describe your plans"),
+      t(
+        "Svar på spørsmål om prosjektet selv, eller få hjelp av KI-rådgiveren.",
+        "Answer the project questions yourself or get help from the AI adviser.",
+      ),
+    ],
+    [
+      FileCheck2,
+      t("Få en vurdering", "Get an assessment"),
+      t(
+        "Se hva som må avklares. Lagre vurderingen eller be om et tilbud på faglig hjelp.",
+        "See what needs checking. Save your assessment or request a quote for professional help.",
+      ),
+    ],
+  ] as const;
+  const faqs = [
+    [
+      t("Må jeg betale for å sjekke?", "Do I pay for the check?"),
+      t(
+        "Nei. Regelsjekken og vurderingen er gratis. Vi avtaler pris og omfang med deg før et eventuelt oppdrag.",
+        "No. The check and assessment are free. We agree the price and scope with you before any paid work.",
+      ),
+    ],
+    [
+      t("Er dette en godkjenning fra kommunen?", "Is this municipal approval?"),
+      t(
+        "Nei. Du får en foreløpig vurdering basert på svarene dine. Planer og lokale bestemmelser må sjekkes separat. Ingenting sendes til kommunen.",
+        "No. You get an initial assessment based on your answers. Local plans and conditions need separate checks. Nothing is sent to the municipality.",
+      ),
+    ],
+    [
+      t("Hva hvis jeg ikke har tegninger?", "What if I have no drawings?"),
+      t(
+        "Start med det du vet. Kommunens byggesaksarkiv kan ha de sist godkjente tegningene. En rådgiver kan hjelpe med å avklare hva som mangler.",
+        "Start with what you know. The municipal building archive may have the latest approved drawings. An adviser can help identify what is missing.",
+      ),
+    ],
+    [
+      t("Kan jeg fortsette senere?", "Can I return later?"),
+      t(
+        "Ja, på samme enhet og i samme nettleser under Mine prosjekter. Sletting av nettleserdata fjerner utkastene.",
+        "Yes, under My projects in the same browser on the same device. Clearing browser data removes drafts.",
+      ),
+    ],
+  ];
   return (
-    <main className="bg-white">
-      <section className="relative flex min-h-[78dvh] flex-col overflow-hidden bg-green-700 text-white">
-        <Image
-          src="/soknadsklar-home.webp"
-          alt={t("Moderne norsk trehus i landskapet", "Modern Norwegian timber home in the landscape")}
-          fill
-          priority
-          sizes="100vw"
-          className="object-cover object-center"
-        />
-        <div className="absolute inset-0 bg-[#0d241dcf]" aria-hidden />
-
-        <nav className="relative z-10 mx-auto flex h-[76px] w-full max-w-[1220px] items-center justify-between px-5 md:px-8">
-          <Brand inverse />
-          <div className="flex items-center gap-3">
-            <LangToggle className="border-white/25 bg-white/10 text-white" />
-            <Link
-              href="/bankid"
-              className="hidden min-h-10 items-center rounded-[5px] border border-white/35 px-4 text-sm font-semibold text-white transition-colors hover:bg-white/10 sm:inline-flex"
+    <div className="site">
+      <header className="relative z-20 bg-white">
+        <div className="inner flex h-[74px] items-center justify-between gap-2">
+          <Brand />
+          <nav
+            id="navigation"
+            className={menu ? "site-nav open" : "site-nav"}
+            aria-label={t("Hovedmeny", "Main menu")}
+          >
+            {links.map(([id, title]) => (
+              <a key={id} href={"#" + id} onClick={() => setMenu(false)}>
+                {title}
+              </a>
+            ))}
+            <a href={projects} className="lg:hidden">
+              {t("Mine prosjekter", "My projects")}
+            </a>
+          </nav>
+          <div className="flex items-center gap-2 md:gap-4">
+            <LangToggle />
+            <a href={projects} className="hidden lg:flex items-center gap-2 font-semibold text-sm">
+              <FolderOpen size={18} />
+              {t("Mine prosjekter", "My projects")}
+            </a>
+            <button
+              aria-label={t("Meny", "Menu")}
+              aria-expanded={menu}
+              aria-controls="navigation"
+              onClick={() => setMenu(!menu)}
+              className="lg:hidden p-2"
             >
-              {t("Om demoen", "About the demo")}
-            </Link>
+              {menu ? <X /> : <Menu />}
+            </button>
           </div>
-        </nav>
-
-        <div className="relative z-10 mx-auto flex w-full max-w-[1220px] flex-1 items-center px-5 py-12 md:px-8 md:py-16">
-          <div className="max-w-[760px]">
-            <p className="text-xs font-extrabold uppercase text-[#e2a17e]">
-              {t("Digital byggerådgivning", "Digital building advisory")}
-            </p>
-            <h1 className="mt-5 font-serif text-[64px] font-medium leading-[0.92] text-white sm:text-[82px] md:text-[104px]">
-              Søknadsklar
-            </h1>
-            <p className="mt-6 max-w-[680px] font-serif text-[27px] leading-[1.15] text-white sm:text-[34px] md:text-[42px]">
-              {t("Trygg vei gjennom byggesaken.", "A clearer path through your building project.")}
-            </p>
-            <p className="mt-5 max-w-[620px] text-base leading-7 text-white/72 md:text-lg">
+        </div>
+      </header>
+      <main>
+        <section className="hero">
+          <Image
+            src="/soknadsklar-home.webp"
+            alt={t("Moderne norsk trehus", "Contemporary Norwegian timber house")}
+            fill
+            priority
+            sizes="100vw"
+            className="object-cover object-[65%_center]"
+          />
+          <div className="inner relative z-10">
+            <h1>Søknadsklar</h1>
+            <p className="hero-line">{t("Finn ut hva du kan bygge.", "Find out what you can build.")}</p>
+            <p className="max-w-[475px] leading-7 text-base md:text-lg mt-5">
               {t(
-                "Eiendomsdata, regelsjekk og profesjonell dokumentasjon samlet i én strukturert prosess.",
-                "Property data, regulatory review and professional documentation in one structured process.",
+                "Sjekk om du må søke kommunen, hva du trenger av dokumentasjon og når du bør få faglig hjelp.",
+                "Check whether you need a building permit, what documents to gather and when to get professional advice.",
               )}
             </p>
-
-            <p className="mt-5 max-w-[620px] text-sm leading-6 text-white/85">{t("Prøv den foreløpige regelsjekken gratis. Du ser dokumentinnhold og eksempelpris før du går videre. Dette er en demo uten betaling eller kommunal innsending. Noen tiltak krever fagperson.", "Try the preliminary assessment free. Review document contents and example pricing before continuing. This demo does not take payment or submit to the municipality. Some projects require a professional.")}</p>
-            <div className="mt-9 flex flex-col gap-3 sm:flex-row">
-              <Link
-                href="/address"
-                className="inline-flex min-h-12 items-center justify-center gap-3 rounded-[6px] bg-white px-6 text-[15px] font-bold text-green-700 transition-colors hover:bg-gray-50"
-              >
-                {t("Start med eiendommen", "Start with your property")}
-                <ArrowIcon />
-              </Link>
-              <Link
-                href="/bankid"
-                className="inline-flex min-h-12 items-center justify-center rounded-[6px] border border-white/35 px-6 text-[15px] font-semibold text-white transition-colors hover:bg-white/10"
-              >
-                {t("Slik fungerer demoen", "How the demo works")}
-              </Link>
+            <div className="flex flex-wrap items-center gap-x-7 gap-y-4 mt-8">
+              <a className="primary-link" href={start()}>
+                {t("Start gratis regelsjekk", "Start free permit check")} <ArrowRight size={19} />
+              </a>
+              <a className="inline-flex gap-2 items-center text-sm font-semibold py-2" href="#tjenester">
+                {t("Se våre tjenester", "Explore services")} <ChevronDown size={17} />
+              </a>
             </div>
           </div>
-        </div>
-
-        <div className="relative z-10 border-t border-white/20">
-          <div className="mx-auto grid w-full max-w-[1220px] grid-cols-1 gap-4 px-5 py-5 text-sm text-white/70 sm:grid-cols-3 md:px-8">
-            <Assurance number="01" text={t("Eiendomsdata fra offentlige kilder", "Property data from public sources")} />
-            <Assurance number="02" text={t("Regelvurdering mot PBL, SAK10 og TEK17", "Review against Norwegian building regulation")} />
-            <Assurance number="03" text={t("Dokumentasjon klar for neste steg", "Documentation prepared for the next step")} />
+        </section>
+        {savedHere && (
+          <a className="inner block py-4 underline" href="/projects">
+            {t("Åpne tidligere utkast på nettsiden", "Open older drafts on the website")}
+          </a>
+        )}
+        <section className="inner band" id="tjenester">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2>{t("Hva planlegger du?", "What are you planning?")}</h2>
+            <a href="#priser" className="text-link flex gap-2">
+              {t("Alle tjenester og priser", "All services and pricing")} <ArrowRight size={16} />
+            </a>
           </div>
-        </div>
-      </section>
-
-      <section className="border-b border-gray-200 bg-white">
-        <div className="mx-auto grid max-w-[1220px] gap-8 px-5 py-12 md:grid-cols-[0.8fr_1.2fr] md:px-8 md:py-16">
+          <div className="popular">
+            {popular.map((item) => (
+              <a key={item.slug} href={start(item.slug)}>
+                <TiltakIcon k={item.icon} />
+                <span>{t(item.name, item.name_en)}</span>
+                <ArrowUpRight size={17} />
+              </a>
+            ))}
+          </div>
+        </section>
+        <section className="bg-[#f4f4ed]" id="prosess">
+          <div className="inner band">
+            <p className="page-kicker">{links[1][1]}</p>
+            <h2>{t("Fra idé til neste steg", "From idea to next step")}</h2>
+            <div className="grid md:grid-cols-3 gap-7 md:gap-16 mt-9">
+              {steps.map(([Icon, title, body], i) => (
+                <div key={title}>
+                  <Icon size={27} strokeWidth={1.5} />
+                  <h3 className="mt-4 mb-2">
+                    {i + 1}. {title}
+                  </h3>
+                  <p>{body}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+        <section className="bg-green-700 text-white">
+          <div className="inner band split">
+            <div>
+              <p className="text-[#efba90] font-bold text-sm">
+                {t("Eksempel", "Example")} · {ADDRESSES[0].street}
+              </p>
+              <h2>{t("Åpne mellom kjøkken og stue?", "Opening up the kitchen?")}</h2>
+            </div>
+            <div>
+              <p>
+                {t(
+                  "Du vil lage en åpning i en vegg, men vet ikke om den er bærende. Prøv regelsjekken med en eksempelbolig og se hva som bør avklares før du går videre.",
+                  "You want to open up a wall but are unsure whether it carries a load. Try the live check with a sample property and see what to clarify first.",
+                )}
+              </p>
+              <a
+                href={start("vegg") + "&example=1"}
+                className="inline-flex gap-2 items-center font-semibold mt-5 underline underline-offset-4"
+              >
+                {t("Prøv eksempelet", "Try the example")}
+                <ArrowRight size={18} />
+              </a>
+            </div>
+          </div>
+        </section>
+        <section className="inner band split" id="priser">
           <div>
-            <p className="page-kicker">{t("Én samlet oversikt", "One clear overview")}</p>
-            <h2 className="mt-3 max-w-[420px] font-serif text-3xl font-medium leading-tight text-gray-900 md:text-4xl">
-              {t("Bedre beslutninger før du bygger.", "Better decisions before you build.")}
-            </h2>
+            <p className="page-kicker">{links[2][1]}</p>
+            <h2>{t("Gratis å komme i gang", "Free to get started")}</h2>
+            <p>
+              {t(
+                "Regelsjekk og nedlastbar vurdering koster 0 kr. Faglig bistand er valgfritt. Prisene er anslag, ikke et bindende tilbud. Omfang og totalpris avklares før bestilling.",
+                "The permit check and downloadable assessment cost NOK 0. Professional help is optional. Estimates are not binding quotes. Scope and total cost are agreed before ordering.",
+              )}
+            </p>
           </div>
-          <p className="max-w-[680px] text-base leading-7 text-gray-600 md:text-lg">
-            {t(
-              "Søknadsklar samler det som vanligvis ligger spredt hos kommune, rådgivere og fagfolk. Du får en tydelig vurdering av saken, hva som mangler og hvilke steg som følger.",
-              "Søknadsklar brings together information normally spread across municipalities, advisers and specialists. You get a clear assessment, the missing documentation and the next steps.",
-            )}
-          </p>
+          <div>
+            <h3>{t("Anslag for faglig bistand", "Estimated professional fees")}</h3>
+            {services.map((item) => (
+              <a key={item.slug} href={start(item.slug)} className="price-row">
+                <span>{t(item.name, item.name_en)}</span>
+                <span>
+                  <ServicePrice slug={item.slug!} />
+                </span>
+                <ArrowUpRight size={16} />
+              </a>
+            ))}
+          </div>
+        </section>
+        <section className="bg-green-50" id="om">
+          <div className="inner band split">
+            <div>
+              <p className="page-kicker">{links[3][1]}</p>
+              <h2>{t("Teamet bak Søknadsklar", "Behind Søknadsklar")}</h2>
+              <p>
+                {t(
+                  "Søknadsklar er en tjeneste fra Bygg Kontroll og Prosjektering AS i Lillestrøm. Vi kombinerer erfaring fra byggesaker og prosjektering med digital utvikling.",
+                  "Søknadsklar is a service from Bygg Kontroll og Prosjektering AS in Lillestrøm. We bring building permit and design experience together with software development.",
+                )}
+              </p>
+            </div>
+            <dl>
+              {[
+                [
+                  "Abdul Haseeb Rahimi",
+                  t("Kundeansvar og forretningsutvikling", "Customer relations and business development"),
+                ],
+                ["Miad Ahmadyar", t("Byggesak, prosjektering og produkt", "Building permits, design and product")],
+                ["Sara Wacławiec", t("Teknologiledelse og rådgivning", "Technology lead and consultant")],
+              ].map(([name, role]) => (
+                <div key={name} className="py-3 border-b border-green-300">
+                  <dt className="font-bold">{name}</dt>
+                  <dd>{role}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        </section>
+        <section className="inner band split">
+          <h2>{t("Ofte stilte spørsmål", "Common questions")}</h2>
+          <div>
+            {faqs.map(([q, a]) => (
+              <details key={q} className="border-b border-gray-200 py-4">
+                <summary className="font-semibold">{q}</summary>
+                <p className="mt-3">{a}</p>
+              </details>
+            ))}
+          </div>
+        </section>
+      </main>
+      <footer id="kontakt" className="bg-green-700 text-white">
+        <div className="inner band grid sm:grid-cols-2 lg:grid-cols-3 gap-8 text-sm">
+          <div>
+            <Brand inverse />
+            <p className="mt-5">
+              Bygg Kontroll og Prosjektering AS
+              <br />
+              Org.nr. 834 635 542
+              <br />
+              Trondheimsveien 531, 2016 Frogner
+            </p>
+          </div>
+          <div>
+            <h3>{links[4][1]}</h3>
+            <a href="mailto:post@soknadsklar.no">post@soknadsklar.no</a>
+          </div>
+          <div className="flex flex-col gap-3">
+            <a href="/personvern">{t("Personvern", "Privacy")}</a>
+            <a href="/vilkar">{t("Vilkår", "Terms")}</a>
+            <a href={projects}>{t("Mine prosjekter", "My projects")}</a>
+          </div>
         </div>
-      </section>
-    </main>
-  );
-}
-
-function Assurance({ number, text }: { number: string; text: string }) {
-  return (
-    <div className="flex items-start gap-3">
-      <span className="font-mono text-xs font-bold text-[#e2a17e]">{number}</span>
-      <span>{text}</span>
+      </footer>
     </div>
-  );
-}
-
-function ArrowIcon() {
-  return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-      <path d="M5 12h14M13 6l6 6-6 6" />
-    </svg>
   );
 }

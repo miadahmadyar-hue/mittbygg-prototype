@@ -1,4 +1,5 @@
 "use client";
+import { UploadNotice } from "./UploadNotice";
 import { useEffect, useRef, useState } from "react";
 import { useT } from "@/lib/i18n/context";
 import { uploadDrawings } from "@/lib/api/drawings";
@@ -35,14 +36,15 @@ export function ChatAttachmentPicker({ value, onChange, disabled, onBusy }: { va
       if (input.current) input.current.value = "";
     }
   }
-  return <div className="rounded-lg border border-gray-200 p-3 space-y-2">
+  return <div className="border-t border-gray-200 pt-3 space-y-3">
+    <UploadNotice />
     <input ref={input} type="file" multiple accept=".pdf,.png,.jpg,.jpeg" className="hidden" aria-label={t("Velg vedlegg", "Choose attachments")} onChange={e => { void attach(e.target.files); e.target.value = ""; }} />
     <div className="flex flex-wrap gap-2">
       <Button type="button" size="sm" variant="secondary" disabled={disabled || uploading} onClick={() => input.current?.click()}>
         <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="m21 11-8 8a6 6 0 0 1-8-8l9-9a4 4 0 0 1 6 6l-9 9a2 2 0 0 1-3-3l8-8" /></svg>
         {uploading ? t("Laster opp …", "Uploading …") : value ? t("Bytt vedlegg", "Replace attachments") : t("Legg ved filer", "Attach files")}
       </Button>
-      {value && <Button type="button" variant="ghost" size="sm" disabled={disabled || uploading} onClick={() => { onChange(null); setError(""); }}>{t("Fjern vedlegg fra samtalen", "Remove attachments from chat")}</Button>}
+      {value && <Button type="button" variant="ghost" size="sm" disabled={disabled || uploading} onClick={() => { onChange(null); setError(""); }}>{t("Fjern vedlegg", "Remove attachments")}</Button>}
     </div>
     <p className="text-xs text-gray-500">{t("PDF, PNG eller JPG · inntil 6 filer · 10 MB per fil · 20 MB totalt. Filer lastes opp når du velger dem og deles med AI når du sender meldingen.", "PDF, PNG or JPG · up to 6 files · 10 MB each · 20 MB total. Files upload when selected and are shared with AI when you send your message.")}</p>
     {value && <><ul className="text-sm space-y-1">{value.files.map((file, i) => <li key={i} className="break-words">{file.name} <span className="text-gray-500">({Math.ceil(file.size / 1024)} KB)</span></li>)}</ul>

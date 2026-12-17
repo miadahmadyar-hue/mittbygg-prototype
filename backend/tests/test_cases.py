@@ -23,12 +23,32 @@ class CasesTests(unittest.TestCase):
         self.client = TestClient(app)
         self.headers = {"X-Session-Token": self.client.post("/api/auth/session").json()["token"]}
         self.staff = {"Authorization": "Bearer " + os.environ["STAFF_API_KEY"]}
-        self.body = {"request_id": str(uuid.uuid4()), "slug": "bruksendring", "address": "TEST", "contact": {"name": "Test User", "email": "test@example.invalid", "phone": "12345678"}, "consent": True, "data": {"input": {"area": 40}, "architect": {"summary": "TEST <script>alert(1)</script>"}}}
+        self.body = {"request_id": str(uuid.uuid4()), "slug": "bruksendring", "address": "TEST", "contact": {"name": "Test User", "email": "test@example.invalid", "phone": "12345678"}, "consent": True, "data": {"property": {"id": "a_0301_123_4_-", "bygg": {}}, "input": {"area": 40}, "architect": {"summary": "TEST <script>alert(1)</script>"}}}
 
     def tearDown(self):
         self.mail.stop()
         self.env.stop()
         self.tmp.cleanup()
+
+    def test_no_property_or_malformed_attachment_is_rejected(self):
+        for body in [{**self.body, "data": {}}, {**self.body, "session_id": "invalid"}]:
+            response = self.client.post("/api/cases", json=body, headers=self.headers)
+            self.assertEqual(response.status_code, 422)
+        self.smtp.assert_not_called()
+
+    def test_demo_never_reaches_staff(self):
+        for prop in [None, {"id": "1", "bygg": {}}, {"id": "a_0301_123_4_-", "bygg": {"demo": True}}]:
+            payload = {**self.body, "data": {"property": prop}}
+            response = self.client.post("/api/cases", json=payload, headers=self.headers)
+            self.assertEqual(response.status_code, 422)
+        self.smtp.assert_not_called()
+        self.assertEqual(self.client.get("/api/staff/cases", headers=self.staff).json(), [])
+
+    def test_street_and_cadastral_addresses(self):
+        for prop_id in ["a_0301_123_4_Å", "a_0301_123_4_-", "m_0301_208_619_0_0"]:
+            payload = {**self.body, "request_id": str(uuid.uuid4()), "data": {"property": {"id": prop_id, "bygg": {}}}}
+            response = self.client.post("/api/cases", json=payload, headers=self.headers)
+            self.assertEqual(response.status_code, 201, response.text)
 
     def test_closed_until_configured(self):
         with patch.dict(os.environ, {"CASE_STORAGE_READY": "false"}):
@@ -50,6 +70,8 @@ class CasesTests(unittest.TestCase):
             case_id = response.json()["case_id"]
             self.assertEqual(self.client.post("/api/cases", headers=self.headers, json=payload).json()["case_id"], case_id)
             self.assertEqual(self.client.post("/api/cases", headers=self.headers, json={**payload, "address": "changed"}).status_code, 409)
+            # A changed attachment set must not return the first package's receipt.
+            self.assertEqual(self.client.post("/api/cases", headers=self.headers, json=self.body).status_code, 409)
             # Re-open the database through a fresh client: not process-local storage.
             with TestClient(app) as fresh:
                 rows = fresh.get("/api/staff/cases", headers=self.staff)

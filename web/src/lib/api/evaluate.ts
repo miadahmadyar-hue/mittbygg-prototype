@@ -23,6 +23,7 @@ export interface TiltakTiltak {
 }
 
 export interface TiltakResult {
+  questions?: import("@/lib/ai/intake").IntakeField[];
   ruleVersion?: number;
   availability?: "available" | "unavailable";
   outcome?: "exempt" | "professional" | "clarify" | "application";

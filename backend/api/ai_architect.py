@@ -59,6 +59,7 @@ MOCK_ASSESSMENT = {
 
 
 class ArchitectRequest(BaseModel):
+    language: Literal["no", "en"] = "no"
     session_id: str | None = None
     slug: str = "andre"
     address: str = ""
@@ -127,7 +128,7 @@ def _load_drawings(session_id: str, owner: str) -> list[dict]:
     return drawings
 
 
-def _call_openai(slug: str, address: str, gnr: int, bnr: int, bygg: dict, images: list[dict], project: dict) -> dict:
+def _call_openai(slug: str, address: str, gnr: int, bnr: int, bygg: dict, images: list[dict], project: dict, language: str = "no") -> dict:
 
     label = SLUG_LABELS.get(slug, slug)
     bygg_summary = (
@@ -162,7 +163,7 @@ Gi en kort gjennomgang av tegningsgrunnlaget. Svar KUN med gyldig JSON i dette f
   ],
   "anbefalinger": ["Anbefaling 1", "Anbefaling 2"]
 }}
-Bruk norsk. Maks 3 items og 2 anbefalinger. Svar kun med JSON, ingen annen tekst."""
+{"Write all customer-facing text in English." if language == "en" else "Bruk norsk."} Maks 3 items og 2 anbefalinger. Svar kun med JSON, ingen annen tekst."""
 
     result = review(api_key=OPENAI_API_KEY, model=OPENAI_ARCHITECT_MODEL,
                     prompt=prompt, drawings=images, schema=ArchitectAssessment)
@@ -178,7 +179,7 @@ def architect_analyse(req: ArchitectRequest, owner: str = Depends(require_sessio
         return _fallback_assessment(images, "missing_api_key")
 
     try:
-        return _call_openai(req.slug, req.address, req.gnr, req.bnr, req.bygg, images, req.project)
+        return _call_openai(req.slug, req.address, req.gnr, req.bnr, req.bygg, images, req.project, language=req.language)
     except Exception:
         logger.exception("Architect AI analysis failed for slug=%s session_id=%s", req.slug, req.session_id)
         return _fallback_assessment(images, "ai_error")

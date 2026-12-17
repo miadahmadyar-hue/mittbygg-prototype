@@ -27,7 +27,7 @@ export function PropertyDashboard({ p: initial }: { p: Address }) {
 
   return (
     <>
-      <Topbar
+      <Topbar stage={1}
         title={t("Eiendomsoversikt", "Property overview")}
 
       />
@@ -59,7 +59,7 @@ export function PropertyDashboard({ p: initial }: { p: Address }) {
           </div>
           <div className="property-stats">
             <Stat value={area} label={t("m² BRA", "m² floor area")} />
-            <Stat value={p.bygg.byggeAar ?? "Ukjent"} label={t("Byggeår", "Year built")} />
+            <Stat value={p.bygg.byggeAar ?? t("Ukjent","Unknown")} label={t("Byggeår", "Year built")} />
             <Stat value={`${floors}${p.bygg.kjeller ? "+K" : ""}`} label={t("Etasjer", "Floors")} />
           </div>
         </section>
@@ -90,7 +90,7 @@ export function PropertyDashboard({ p: initial }: { p: Address }) {
           <SavedProjects propertyId={p.id} />
         </div>
 
-        <div className="dashboard-grid">
+        {(cases.length>0 || drawings.length>0) && <div className="dashboard-grid">
           <section className="panel overflow-hidden">
             <SectionHeader
               eyebrow={t("Historikk", "History")}
@@ -134,7 +134,7 @@ export function PropertyDashboard({ p: initial }: { p: Address }) {
               </div>
             )}
           </section>
-        </div>
+        </div>}
       </main>
 
       <Sheet open={showInfo} onClose={() => setShowInfo(false)}>
@@ -222,7 +222,7 @@ function KV({ label, value }: { label: string; value: string }) {
 function Stat({ value, label }: { value: string | number; label: string }) {
   return (
     <div className="min-w-0 border-l border-white/15 pl-5 first:border-0 first:pl-0 md:pl-7">
-      <div className="text-2xl font-semibold text-white md:text-[30px]">{value}</div>
+      <div className="text-lg font-semibold text-white md:text-[24px]">{value}</div>
       <div className="mt-1 text-xs text-white/60">{label}</div>
     </div>
   );
@@ -240,9 +240,7 @@ function DrawingRow({ drawing }: { drawing: Tegning }) {
         <p className="truncate text-sm font-semibold text-gray-900">{drawing.title}</p>
         <p className="mt-0.5 truncate text-xs text-gray-500">{drawing.year} · {drawing.kilde} · {drawing.saksnr}</p>
       </div>
-      <button type="button" className="grid h-8 w-8 shrink-0 place-items-center text-gray-400 hover:text-green-600" disabled title="Eksempeltegning — fil er ikke tilgjengelig" aria-label={`Eksempeltegning: ${drawing.title}`}>
-        <DownloadIcon />
-      </button>
+
     </div>
   );
 }
@@ -253,8 +251,4 @@ function ArrowIcon() {
 
 function CheckIcon() {
   return <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="m5 13 4 4L19 7" /></svg>;
-}
-
-function DownloadIcon() {
-  return <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3" /></svg>;
 }

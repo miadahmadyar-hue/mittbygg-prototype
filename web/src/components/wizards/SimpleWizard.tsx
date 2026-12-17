@@ -13,8 +13,7 @@ import { Topbar } from "@/components/ui/Topbar";
 import { Button } from "@/components/ui/Button";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import { ResultView } from "./ResultView";
-import { CellarPreparation } from "./CellarPreparation";
-import { WallPreparation } from "./WallPreparation";
+import { ProjectPreparation } from "./ProjectPreparation";
 import { useDraftState } from "@/lib/projects";
 import { useT } from "@/lib/i18n/context";
 import type { TiltakResult } from "@/lib/api/evaluate";
@@ -61,7 +60,7 @@ export function SimpleWizard({
   const t = useT();
   return (
     <>
-      <Topbar
+      <Topbar stage={3} screen={currentStep}
         title={title}
         right={<span className="text-sm text-gray-500">{currentStep + 1}/{totalSteps}</span>}
       />
@@ -101,20 +100,16 @@ export function ResultPhases({ phase, setPhase, p, loadingText, slug = "andre", 
   const t = useT();
   const [preparation, setPreparation] = useDraftState("wallPreparation", { open: false });
   if (phase.kind === "wizard") return null;
-  if (phase.kind === "loading") return <><Topbar back={false} /><main className="view items-center justify-center text-center"><div className="spinner spinner-lg" /><h2 role="status">{loadingText ?? t("Sjekker svarene dine…", "Checking your answers…")}</h2><p className="text-sm text-gray-500">Foreløpig vurdering basert på svarene dine. Ingen søknad sendes.</p></main></>;
+  if (phase.kind === "loading") return <><Topbar back={false} /><main className="view items-center justify-center text-center"><div className="spinner spinner-lg" /><h2 role="status">{loadingText ?? t("Sjekker svarene dine…", "Checking your answers…")}</h2><p className="text-sm text-gray-500">{t("Foreløpig vurdering basert på svarene dine. Ingen søknad sendes.", "Preliminary assessment only. No application is submitted.")}</p></main></>;
   const result = phase.result;
-  if (result.availability !== "unavailable" && result.ruleVersion !== 20261001) return <><Topbar title="Oppdater vurderingen" onBack={onEdit} /><main className="view"><h1 className="text-xl font-semibold">Veiviseren er oppdatert</h1><p>Svarene dine er beholdt. Se gjennom dem, inkludert nye spørsmål, før du får en ny vurdering.</p><Button full onClick={() => { setPreparation({ open: false }); onEdit(); }}>Se gjennom svarene</Button></main></>;
+  if (result.availability !== "unavailable" && result.ruleVersion !== 20261001) return <><Topbar title={t("Oppdater vurderingen","Refresh assessment")} onBack={onEdit} /><main className="view"><h1 className="text-xl font-semibold">{t("Veiviseren er oppdatert","The form has been updated")}</h1><p>{t("Svarene dine er beholdt. Se gjennom dem før du får en ny vurdering.", "Your answers have been retained. Review them before getting a new assessment.")}</p><Button full onClick={() => { setPreparation({ open: false }); onEdit(); }}>{t("Se gjennom svarene","Review answers")}</Button></main></>;
   if (result.availability !== "unavailable" && (preparation.open || phase.kind !== "result")) {
     const back = () => { setPreparation({ open: false }); setPhase({ kind: "result", result }); };
-    if (slug === "vegg" && ["professional", "clarify"].includes(result.outcome ?? "clarify")) {
-      return <WallPreparation p={p} result={result} onBack={back} />;
-    }
-    return <CellarPreparation slug={slug} p={p} result={result} onBack={back} />;
+    return <ProjectPreparation slug={slug} p={p} result={result} onBack={back} />;
   }
-  return <ResultView r={result} slug={slug}
+  return <ResultView r={result} slug={slug} property={p}
     onEdit={() => { setPreparation({ open: false }); onEdit(); }}
     onPrepareProfessional={() => setPreparation({ open: true })}
-    onGenerateSoknad={() => setPreparation({ open: true })}
     onRetry={async () => {
       setPhase({ kind: "loading" });
       const updated = await evalTiltak(slug, result.input);

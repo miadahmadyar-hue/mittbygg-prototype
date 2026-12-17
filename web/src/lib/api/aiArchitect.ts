@@ -21,6 +21,7 @@ export interface ArchitectAssessment {
 }
 
 interface ArchitectRequest {
+  language?: "no" | "en";
   session_id: string | null;
   slug: string;
   address: string;

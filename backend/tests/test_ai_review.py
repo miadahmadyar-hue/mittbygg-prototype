@@ -47,13 +47,14 @@ class AIReviewTests(unittest.TestCase):
                 provider.return_value.__enter__.return_value.post.return_value = httpx.Response(200,
                     request=httpx.Request("POST", "https://api.openai.com/v1/responses"),
                     json={"status": "completed", "output": [{"type": "message", "content": [{"type": "output_text", "text": json.dumps(responses[role])}]}]})
-                response = self.client.post(f"/api/ai/{role}", headers=self.headers, json={"session_id": session, "project": {"areal": 60}, "architect_summary": "Span unknown"})
+                response = self.client.post(f"/api/ai/{role}", headers=self.headers, json={"language": "en", "session_id": session, "project": {"areal": 60}, "architect_summary": "Span unknown"})
                 self.assertEqual(response.status_code, 200)
                 request = provider.return_value.__enter__.return_value.post.call_args.kwargs["json"]
                 self.assertEqual(request["model"], "gpt-6-astra")
                 self.assertFalse(request["store"])
                 self.assertTrue(request["text"]["format"]["strict"])
                 content = request["input"][0]["content"]
+                self.assertIn("customer-facing text in English", content[-1]["text"])
                 self.assertEqual(len(content), 7)
                 self.assertEqual(content[1]["type"], "input_image")
                 self.assertTrue(content[1]["image_url"].startswith("data:image/png;base64,"))

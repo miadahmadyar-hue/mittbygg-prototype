@@ -1,6 +1,6 @@
 # Quote-request intake
 
-All 15 wizard routes use the shared handover. A request is not a payment, a professional approval, or a municipal application. The customer explicitly submits contact details, answers, preliminary AI reviews, and the current upload session's attachments. A receipt is returned only after the SQLite transaction commits. Downloads alone do not submit a request.
+All 15 wizard routes (13 publicly listed) use the shared handover. A request is not a payment, a professional approval, or a municipal application. The customer explicitly submits contact details, answers, optional AI reviews and selected attachments. Requests require a street or cadastral property ID and building details. Demo IDs are blocked, but the property ID is not proof of ownership. A receipt is returned only after the SQLite transaction commits. Downloads alone do not submit a request.
 
 ## Production activation (required)
 
@@ -10,7 +10,7 @@ The intake is deliberately closed until all required configuration is present. D
 2. Establish a backup and restore procedure for `cases.sqlite3`. The database contains contact details and attachment ZIPs. Keep it private, restrict filesystem access, monitor storage capacity, and verify a restore before activation. Configure `CASE_STORAGE_READY=true` only after this is done.
 3. The owner must set a strong, randomly generated `STAFF_API_KEY` (at least 32 characters) through Render's secret environment controls. Never commit, paste into chat, or put it in a `NEXT_PUBLIC_*` variable. Share it only with authorized staff through a password manager. This initial staff dashboard uses a shared access key; per-person accounts, MFA and audit logging are follow-up requirements for a larger team. Rotate the key when staff access changes.
 4. Configure a verified SMTP sender: `SMTP_HOST`, `SMTP_PORT` (default 587), `SMTP_USER`, `SMTP_PASSWORD`, `CASE_EMAIL_FROM`, and the owner's chosen `CASE_NOTIFY_EMAIL`. SMTP requires STARTTLS with certificate verification. Email contains only the case reference and a dashboard link, not contact details or attachments.
-5. Confirm the published privacy notice, retention period and who handles customer access/deletion requests. The current contact displayed is `hei@soknadsklar.no`. Do not claim a customer email receipt: confirmation is displayed in the app.
+5. Confirm the published privacy notice, retention period and who handles customer access/deletion requests. The current contact displayed is `post@soknadsklar.no`. Do not claim a customer email receipt: confirmation is displayed in the app.
 6. Deploy, submit a clearly labelled test request, confirm it in the dashboard, confirm notification delivery, download its attachments and verify persistence after a restart. Only then open intake to real customers.
 
 ## Staff workflow

@@ -21,6 +21,7 @@ export interface EngineerAssessment {
 }
 
 interface EngineerRequest {
+  language?: "no" | "en";
   session_id: string | null;
   slug: string;
   address: string;

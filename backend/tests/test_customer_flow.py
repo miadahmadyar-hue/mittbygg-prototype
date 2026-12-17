@@ -79,6 +79,11 @@ class CustomerFlowTests(unittest.TestCase):
         self.assertEqual([f["name"] for f in response.json()["files"]], ["plan.pdf"])
         self.assertEqual(response.json()["rejected"][0]["name"], "bad.exe")
 
+    def test_empty_attachment_is_rejected(self):
+        response = self.client.post("/api/drawings/upload", headers=self.headers,
+            files={"files": ("empty.pdf", b"", "application/pdf")})
+        self.assertEqual(response.status_code, 400)
+
     def test_all_rejected_upload_is_an_error(self):
         response = self.client.post("/api/drawings/upload", headers=self.headers,
             files={"files": ("bad.exe", b"x", "application/octet-stream")})

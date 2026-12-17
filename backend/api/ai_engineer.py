@@ -11,7 +11,7 @@ from .openai_review import review
 
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
-from typing import Any
+from typing import Any, Literal
 
 router = APIRouter()
 logger = logging.getLogger(__name__)
@@ -36,6 +36,7 @@ SLUG_LABELS: dict[str, str] = {
 }
 
 class EngineerRequest(BaseModel):
+    language: Literal["no", "en"] = "no"
     session_id: str | None = None
     slug: str = "andre"
     address: str = ""
@@ -89,7 +90,7 @@ Svar KUN med gyldig JSON i dette formatet:
   "konklusjon": "1–2 setninger om teknisk gjennomførbarhet",
   "notater": ["Notat 1", "Notat 2"]
 }}
-Bruk norsk. Maks 4 notater. Svar kun med JSON."""
+{"Write all customer-facing text in English." if req.language == "en" else "Bruk norsk."} Maks 4 notater. Svar kun med JSON."""
 
     result = review(api_key=OPENAI_API_KEY, model=OPENAI_ENGINEER_MODEL,
                     prompt=prompt, drawings=drawings, schema=EngineerAssessment)

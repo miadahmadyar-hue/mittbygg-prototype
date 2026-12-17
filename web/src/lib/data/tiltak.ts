@@ -36,8 +36,8 @@ export const TILTAK: Tiltak[] = [
   },
   {
     id: "fjern-vegg",
-    name: "Endring i bærekonstruksjon",
-    name_en: "Load-bearing change",
+    name: "Endre bærevegg",
+    name_en: "Change a load-bearing wall",
     desc: "Fjerne eller flytte bærevegg, bjelke eller søyle",
     desc_en: "Remove or move a load-bearing wall, beam or column",
     icon: "wall", iconClass: "warm",
@@ -56,8 +56,8 @@ export const TILTAK: Tiltak[] = [
   },
   {
     id: "garasje",
-    name: "Bygge garasje / carport",
-    name_en: "Build garage / carport",
+    name: "Garasje eller carport",
+    name_en: "Garage or carport",
     desc: "Frittliggende garasje, carport eller bod",
     desc_en: "Detached garage, carport or shed",
     icon: "garasje", iconClass: "blue",
@@ -116,8 +116,8 @@ export const TILTAK: Tiltak[] = [
   },
   {
     id: "bruksendring",
-    name: "Bruksendring",
-    name_en: "Change of use",
+    name: "Endre bruk av et rom",
+    name_en: "Change the use of a room",
     desc: "Gjøre bod, garasje, næring eller andre arealer om til ny bruk",
     desc_en: "Convert storage, garage, commercial or other areas to a new use",
     icon: "bruksendring", iconClass: "warm",
@@ -136,7 +136,7 @@ export const TILTAK: Tiltak[] = [
   },
   {
     id: "boenhet",
-    name: "Etablere ny boenhet",
+    name: "Lage egen boenhet",
     name_en: "Create a new dwelling unit",
     desc: "Opprette hybel, sokkelleilighet eller tomannsbolig",
     desc_en: "Create a bedsit, basement flat or duplex",

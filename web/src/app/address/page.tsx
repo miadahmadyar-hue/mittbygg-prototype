@@ -1,14 +1,18 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { Suspense, useEffect, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Topbar } from "@/components/ui/Topbar";
 import { searchAddresses } from "@/lib/api/address";
 import { ADDRESSES, type Address } from "@/lib/data/addresses";
-import { getUser, setUser, type User } from "@/lib/auth";
+import { services } from "@/lib/navigation";
 import { useT } from "@/lib/i18n/context";
 
 export default function AddressPage() {
+  return <Suspense><AddressSearch /></Suspense>;
+}
+
+function AddressSearch() {
   const router = useRouter();
   const t = useT();
   const [query, setQuery] = useState("");
@@ -20,19 +24,9 @@ export default function AddressPage() {
   const [retry, setRetry] = useState(0);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(false);
-  const [user, setUserState] = useState<User | null>(() => getUser());
-
-  useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    if (params.get("auth") !== "ok") return;
-
-    const name = params.get("name") ?? "Bruker";
-    const timer = setTimeout(() => {
-      setUserState(setUser(name));
-      window.history.replaceState({}, "", "/address");
-    }, 0);
-    return () => clearTimeout(timer);
-  }, []);
+  const params = useSearchParams();
+  const project = services.find(item => item.slug === params.get("project"));
+  const example = params.get("example") === "1";
 
   useEffect(() => {
     const trimmed = query.trim();
@@ -78,7 +72,7 @@ export default function AddressPage() {
         try { sessionStorage.setItem(`property_v2_${id}`, JSON.stringify(address)); } catch { /* Backend can reload the property. */ }
       }
     }
-    router.push(`/property/${id}`);
+    router.push("/property/" + encodeURIComponent(id) + (project ? "/tiltak/" + project.slug : ""));
   };
 
   const showResults = query.trim().length >= 2;
@@ -86,18 +80,12 @@ export default function AddressPage() {
 
   return (
     <>
-      <Topbar
-        title=""
-        back={false}
-        right={
-          <div className="grid h-9 w-9 place-items-center rounded-[5px] bg-green-500 text-sm font-bold text-white" title={user?.name ?? "Bruker"}>
-            {user?.initial ?? "?"}
-          </div>
-        }
-      />
-
-      <div className="view view-wide">
-        <header className="max-w-[760px] border-b border-gray-200 pb-8">
+      <Topbar stage={1} back={false} />
+      <main className="view">
+        {project && <div className="flex justify-between items-center border-b pb-3"><strong>{t(project.name, project.name_en)}</strong>
+          <button className="text-link" onClick={() => router.replace("/address")}>{t("Endre", "Change")}</button></div>}
+        {example && <button className="primary-link" onClick={() => select(ADDRESSES[0].id)}>{t("Prøv med", "Try with")} {ADDRESSES[0].street} · Demo</button>}
+        <header className="max-w-[760px]">
           <p className="page-kicker">{t("Ny eiendomsvurdering", "New property assessment")}</p>
           <h1 className="page-title mt-3">{t("Hvilken eiendom?", "Which property?")}</h1>
           <p className="mt-4 max-w-[620px] text-base leading-7 text-gray-600">
@@ -112,12 +100,12 @@ export default function AddressPage() {
           <span className="shrink-0 text-gray-400">{loading ? <SpinnerIcon /> : <SearchIcon />}</span>
           <input
             aria-label={t("Søk etter eiendom", "Search for property")}
+            maxLength={200}
             type="text"
             value={query}
             onChange={(e) => updateQuery(e.target.value)}
-            placeholder={t("Søk etter adresse, for eksempel Solbakken 12", "Search for an address, for example Solbakken 12")}
+            placeholder={t("Adresse eller gnr/bnr", "Address or property no.")}
             autoComplete="off"
-            autoFocus
             className="min-w-0 flex-1 bg-transparent text-base outline-none md:text-lg"
           />
           {query.length > 0 && (
@@ -127,7 +115,7 @@ export default function AddressPage() {
           )}
         </div>
 
-        <p className="max-w-[900px] text-sm leading-6 text-gray-500">{t("Kilde: Kartverkets adresseregister. Byggeår, areal og godkjente tegninger følger ikke med adressesøket. Disse opplysningene kontrollerer du på eiendomssiden.", "Source: Kartverket’s address register. Year built, floor area and approved drawings are not included in address search. Check these details on the property page.")}</p>
+        <p className="max-w-[900px] text-sm leading-6 text-gray-500">{t("Kilde: Kartverkets adresseregister. Byggeår, areal og godkjente tegninger følger ikke med adressesøket.", "Source: Kartverket’s address register. Year built, floor area and approved drawings are not included in address search.")}</p>
         {showResults && loading && <p role="status" className="text-sm text-gray-600">{t("Søker etter adresser…", "Searching addresses…")}</p>}
         {showResults && !loading && !error && results.length > 0 && <p role="status" className="text-sm text-gray-600">{t("Viser", "Showing")} {page * 20 + 1}–{page * 20 + results.length} {t("av", "of")} {total} {t("treff", "matches")}{mode === "fuzzy" ? t(" · Omtrentlige treff — kontroller adressen.", " · Approximate matches — check the address.") : ""}</p>}
         {showResults && !loading && results.length > 0 && (
@@ -183,7 +171,8 @@ export default function AddressPage() {
             </div>
           </section>
         )}
-      </div>
+        <a className="underline text-sm" href="/personvern">{t("Personvern og lagring", "Privacy and storage")}</a>
+      </main>
     </>
   );
 }

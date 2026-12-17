@@ -73,6 +73,9 @@ async def upload_drawings(files: List[UploadFile] = File(...), owner: str = Depe
             continue
 
         content = await upload.read(MAX_FILE_SIZE + 1)
+        if not content:
+            rejected.append({"name": display_name, "reason": "empty file"})
+            continue
         if len(content) > MAX_FILE_SIZE:
             rejected.append({"name": display_name, "reason": "file too large"})
             continue

@@ -25,7 +25,7 @@ function durable(value: unknown): unknown {
 }
 
 export function useDraftState<T>(slot: string, initial: T): [T, (value: SetStateAction<T>) => void] {
-  const path = usePathname();
+  const path = decodeURI(usePathname());
   const key = `${PREFIX}${path}:${slot}`;
   const initialRef = useRef(initial);
   const read = useCallback((): T => {
@@ -46,7 +46,7 @@ export function useDraftState<T>(slot: string, initial: T): [T, (value: SetState
             }
           }
         }
-        const propertyId = path.split("/")[2];
+        const propertyId = decodeURIComponent(path.split("/")[2] ?? "");
         const facts = JSON.parse(localStorage.getItem(`property_confirmed_${propertyId}`) ?? "null");
         if (slot === "phase" && facts?.confirmedAt > entry.updated) value = initialRef.current;
       }
@@ -99,8 +99,31 @@ export function listProjects(propertyId: string) {
       const saved = JSON.parse(localStorage.getItem(key)!);
       if (!saved?.updated || typeof saved.updated !== "string") continue;
       const prev = projects.get(path);
-      projects.set(path, { path, slug: path.split("/").pop()!, updated: saved.updated > (prev?.updated ?? "") ? saved.updated : prev!.updated, ready: prev?.ready || saved.value?.kind === "sent", caseId: key.endsWith(":caseReceipt") && typeof saved.value?.caseId === "string" ? saved.value.caseId : prev?.caseId });
+      projects.set(path, { path, slug: path.split("/").pop()!, updated: saved.updated > (prev?.updated ?? "") ? saved.updated : prev!.updated, ready: prev?.ready || ["sent", "result"].includes(saved.value?.kind), caseId: key.endsWith(":caseReceipt") && typeof saved.value?.caseId === "string" ? saved.value.caseId : prev?.caseId });
     }
   } catch { /* Storage is optional. */ }
   return [...projects.values()].sort((a, b) => b.updated.localeCompare(a.updated));
+}
+
+export function listPropertyIds(): string[] {
+  const ids = new Set<string>();
+  try {
+    for (const key of Object.keys(localStorage)) {
+      const id = key.startsWith(PREFIX + "/property/") ? key.slice(PREFIX.length).split("/")[2]?.split(":")[0]
+        : key.startsWith("property_v2_") ? key.slice("property_v2_".length) : null;
+      if (id && /^[\wÆØÅæøå-]+$/.test(id)) ids.add(id);
+    }
+  } catch { /* No local projects available. */ }
+  return [...ids].map(id => ({ id, updated: listProjects(id)[0]?.updated ?? "" }))
+    .sort((a,b) => b.updated.localeCompare(a.updated)).map(item => item.id);
+}
+
+export function forgetProperty(id: string) {
+  const prefix = PREFIX + "/property/" + id;
+  for (const key of Object.keys(localStorage)) {
+    if (key.startsWith(prefix + "/") || key.startsWith(prefix + ":") ||
+        key === "property_v2_" + id || key === "property_confirmed_" + id) localStorage.removeItem(key);
+  }
+  sessionStorage.removeItem("property_v2_" + id);
+  invalidateProjectCache();
 }

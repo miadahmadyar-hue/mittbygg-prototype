@@ -10,14 +10,14 @@ export const metadata: Metadata = {
     template: "%s | Søknadsklar",
   },
   description:
-    "Digital byggerådgivning for norske boligeiere. Fra eiendomsdata og regelsjekk til søknadsklar dokumentasjon.",
-  alternates: { canonical: "/" },
+    "Digital byggerådgivning for norske boligeiere. Fra eiendomsdata og regelsjekk til faglig oppfølging.",
+
   openGraph: {
     type: "website",
     locale: "nb_NO",
     siteName: "Søknadsklar",
     title: "Søknadsklar | Digital byggerådgivning",
-    description: "Fra eiendomsdata og regelsjekk til søknadsklar dokumentasjon.",
+    description: "Fra eiendomsdata og regelsjekk til faglig oppfølging.",
     url: "/",
     images: [{ url: "/soknadsklar-home.webp", width: 1672, height: 941 }],
   },

@@ -90,7 +90,7 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .page-title {
   color: var(--color-gray-900);
   font-family: Georgia, "Times New Roman", serif;
-  font-size: clamp(2rem, 4vw, 3.25rem);
+  font-size: 2rem;
   font-weight: 500;
   line-height: 1.04;
 }
@@ -229,7 +229,8 @@ button, a { -webkit-tap-highlight-color: transparent; }
 }
 
 @media (min-width: 768px) {
-  .view { padding: 48px 32px 72px; gap: 28px; }
+  .page-title { font-size: 2.75rem; }
+  .view { padding: 36px 32px 72px; gap: 28px; }
   .property-summary { grid-template-columns: 1.3fr 1fr; }
   .property-summary-copy { padding: 34px 36px; }
   .property-stats { border-top: 0; border-left: 1px solid rgba(255, 255, 255, 0.12); padding: 32px; }
@@ -257,3 +258,26 @@ button, a { -webkit-tap-highlight-color: transparent; }
 
 .spinner-lg { width: 52px; height: 52px; border-width: 4px; }
 @keyframes spin { to { transform: rotate(360deg); } }
+
+button:enabled, summary { cursor:pointer; }
+:focus-visible { outline:3px solid #b66b13; outline-offset:3px; }
+main[tabindex="-1"]:focus, .view[tabindex="-1"]:focus { outline:none; }
+.view { overflow-wrap:anywhere; }
+.view input,.view select,.view textarea { min-width:0; max-width:100%; scroll-margin-top:150px; }
+.view input[type=checkbox] { width:18px; height:18px; flex-shrink:0; accent-color:#214c3d; }
+@media(max-width:640px) {
+  .view input,.view textarea,.view select { font-size:16px; }
+  .view select { text-overflow:ellipsis; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .view { animation:none; }
+  * { transition:none !important; }
+}
+
+@media print {
+  .shell > header, .assessment details, .assessment button { display:none !important; }
+  .shell, body, html { background:white; }
+  .assessment { display:block; max-width:none; padding:0; animation:none; }
+  .assessment > * { margin-block:12pt; }
+  .assessment p, .assessment dl div { break-inside:avoid; }
+}

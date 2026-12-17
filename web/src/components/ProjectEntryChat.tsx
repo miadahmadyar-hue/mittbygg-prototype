@@ -63,18 +63,14 @@ export function ProjectEntryChat({ propertyId }: { propertyId: string }) {
   return <section aria-labelledby="entry-chat-title" className="panel border-green-200 overflow-hidden">
     <div className="bg-green-50 p-5 sm:p-6 border-b border-green-100">
       <p className="page-kicker">{t("Start med en samtale", "Start with a conversation")}</p>
-      <h2 id="entry-chat-title" className="text-xl sm:text-2xl font-semibold mt-2">{t("Snakk med AI-arkitekten og AI-ingeniøren", "Chat with the AI architect and AI engineer")}</h2>
+      <h2 id="entry-chat-title" className="text-xl sm:text-2xl font-semibold mt-2">{t("Hva har du i tankene?", "What do you have in mind?")}</h2>
       <p className="text-sm text-gray-600 mt-2">{t("Beskriv hva du vil gjøre. Vi finner riktig skjema og fyller det ut gjennom samtalen. Du kontrollerer én samlet oversikt før vurdering.", "Describe what you want to do. We find the right form and fill it through conversation. You check one review before the assessment.")}</p>
     </div>
     <div className="p-5 sm:p-6 space-y-4">
-      <div role="group" aria-label={t("Velg AI-rolle", "Choose AI role")} className="flex flex-wrap gap-2">
-        {(["architect", "engineer"] as const).map(role => <Button key={role} type="button" disabled={busy} variant={draft.specialist === role ? "primary" : "secondary"} aria-pressed={draft.specialist === role} onClick={() => setDraft({ ...draft, specialist: role })}>
-          {role === "architect" ? t("AI-arkitekt", "AI architect") : t("AI-ingeniør", "AI engineer")}</Button>)}
-      </div>
-      <p className="text-xs text-gray-500">{t("Begge følger samme samtale. AI hjelper med forberedelse; fagperson må kontrollere tekniske løsninger og søknaden.", "Both share the conversation. AI helps with preparation; a professional must review technical designs and the application.")}</p>
+      <p className="text-xs text-gray-500">{t("KI kan foreslå et utgangspunkt, men erstatter ikke faglig kontroll.", "AI can suggest a starting point but cannot replace professional review.")}</p>
       {draft.messages.length > 0 && <div role="log" aria-label={t("Samtale", "Conversation")} aria-live="polite" className="space-y-3 max-h-80 overflow-y-auto">
         {draft.messages.map((m, i) => <div key={i} className={`rounded-lg p-3 text-sm ${m.role === "user" ? "bg-green-50 ml-4" : "bg-gray-50 mr-4"}`}>
-          <p className="font-semibold mb-1">{m.role === "user" ? t("Du", "You") : m.specialist === "engineer" ? t("AI-ingeniør", "AI engineer") : t("AI-arkitekt", "AI architect")}</p>
+          <p className="font-semibold mb-1">{m.role === "user" ? t("Du", "You") : t("KI-rådgiver","AI adviser")}</p>
           <p className="whitespace-pre-wrap break-words">{m.content}</p></div>)}
       </div>}
       <form onSubmit={e => { e.preventDefault(); void send(); }} className="space-y-3">

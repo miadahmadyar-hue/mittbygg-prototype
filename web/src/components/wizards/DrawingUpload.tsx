@@ -1,5 +1,6 @@
 "use client";
 
+import { UploadNotice } from "../UploadNotice";
 import { useState, useRef, useCallback, DragEvent } from "react";
 import { Topbar } from "@/components/ui/Topbar";
 import { Button } from "@/components/ui/Button";
@@ -18,13 +19,14 @@ const DRAWING_HINTS: [string, string][] = [
 
 interface Props {
   hints?: string[];
-  onContinue: (sessionId: string | null) => void;
+  onContinue: (sessionId: string | null, review: boolean, names: string[]) => void;
   onBack: () => void;
 }
 
 export function DrawingUpload({ onContinue, onBack, hints }: Props) {
   const t = useT();
   const [entry, setEntry] = useDraftState<{ attachments: ChatAttachments | null }>("entryChat", { attachments: null });
+  const [review, setReview] = useState(false);
   const [files, setFiles] = useState<File[]>([]);
   const [uploading, setUploading] = useState(false);
   const [dragging, setDragging] = useState(false);
@@ -38,7 +40,7 @@ export function DrawingUpload({ onContinue, onBack, hints }: Props) {
     try {
       const response = await sessionFetch(`${process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000"}/api/drawings/${entry.attachments.session_id}/status`, { method: "GET", signal: AbortSignal.timeout(15000) });
       if (!response.ok) throw new Error("unavailable");
-      onContinue(entry.attachments.session_id);
+      onContinue(entry.attachments.session_id,review,entry.attachments.files.map(f=>f.name));
     } catch { setError(t("Vedleggene fra chatten er ikke tilgjengelige i denne økten. Last opp filene på nytt nedenfor.", "Chat attachments are not available in this session. Please upload the files again below.")); }
     finally { setUploading(false); }
   }
@@ -46,27 +48,26 @@ export function DrawingUpload({ onContinue, onBack, hints }: Props) {
   const addFiles = useCallback((list: FileList | null) => {
     if (!list) return;
     const valid = Array.from(list).filter(
-      (f) => ["image/jpeg", "image/png", "application/pdf"].includes(f.type) && f.size <= 10 * 1024 * 1024
+      (f) => ["image/jpeg", "image/png", "application/pdf"].includes(f.type) && f.size > 0 && f.size <= 10 * 1024 * 1024
     );
+    const unique = new Map(files.map(file => [file.name,file]));
+    for (const file of valid) if (!unique.has(file.name)) unique.set(file.name,file);
     setUploaded(null);
-    setError(valid.length !== list.length ? "Noen filer ble avvist. Velg PDF, PNG eller JPG, maks 10 MB per fil." : "");
-    setFiles((prev) => {
-      const existing = new Set(prev.map((f) => f.name));
-      const next = [...prev, ...valid.filter((f) => !existing.has(f.name))];
-      if (next.length > 6) setError("Du kan laste opp maksimalt 6 filer. De øvrige filene er ikke lagt til.");
-      return next.slice(0, 6);
-    });
-  }, []);
+    setError(unique.size > 6 || unique.size !== files.length + list.length ?
+      t("Noen filer ble avvist. Velg inntil 6 ulike PDF-, PNG- eller JPG-filer, maks 10 MB per fil.", "Some files were rejected. Use up to 6 uniquely named PDF, PNG or JPG files, up to 10 MB each.") : "");
+    setFiles([...unique.values()].slice(0,6));
+  }, [files,t]);
 
   const handleDrop = (e: DragEvent<HTMLDivElement>) => {
     e.preventDefault();
     setDragging(false);
+    if (uploading) return;
     addFiles(e.dataTransfer.files);
   };
 
   const handleContinue = async () => {
     if (files.length === 0) {
-      onContinue(null);
+      onContinue(null,review,[]);
       return;
     }
     if (files.reduce((total, file) => total + file.size, 0) > 20 * 1024 * 1024) {
@@ -79,12 +80,12 @@ export function DrawingUpload({ onContinue, onBack, hints }: Props) {
       const result = await uploadDrawings(files);
       if (result.rejected?.length) {
         setUploaded({ session: result.session_id, names: result.files.map((f) => f.name) });
-        setError(`Avvist: ${result.rejected.map((f) => `${f.name} (${f.reason})`).join(", ")}. Velg filer på nytt eller fortsett med de godkjente.`);
+        setError(t("Avvist: ", "Rejected: ") + result.rejected.map(f=>f.name).join(", "));
         return;
       }
-      onContinue(result.session_id);
+      onContinue(result.session_id,review,result.files.map(f=>f.name));
     } catch {
-      setError("Opplastingen mislyktes. Filene er beholdt her. Prøv igjen eller fjern filene for å fortsette uten tegninger.");
+      setError(t("Opplastingen mislyktes. Prøv igjen eller fjern filene.", "Upload failed. Retry or remove files."));
     } finally {
       setUploading(false);
     }
@@ -92,20 +93,26 @@ export function DrawingUpload({ onContinue, onBack, hints }: Props) {
 
   return (
     <>
-      <Topbar title={t("Tegninger", "Drawings")} onBack={onBack} />
+      <Topbar stage={5} screen="upload" title={t("Tegninger", "Drawings")} onBack={onBack} />
       <div className="view">
-        {entry.attachments && <section className="panel p-4 space-y-2"><h2 className="font-semibold">{t("Vedlegg fra samtalen", "Attachments from your chat")}</h2>
+        <UploadNotice/>
+        <label className="flex gap-3 items-start text-sm font-semibold">
+          <input type="checkbox" disabled={uploading} checked={review} onChange={e=>setReview(e.target.checked)}/>
+          {t("Jeg vil også sende prosjektopplysninger og eventuelle vedlegg til KI for en foreløpig gjennomgang (valgfritt).", "Also send project information and any attachments to AI for a preliminary review (optional).")}
+        </label>
+        {!review && <p className="text-sm">{t("Ingen ny KI-gjennomgang. Du kan kontrollere saken før du sender.", "No new AI review. You can check your case before submitting.")}</p>}
+        {entry.attachments && <section className="panel p-4 space-y-2"><h2 className="font-semibold">{t("Tidligere vedlegg", "Previous attachments")}</h2>
           <ul className="text-sm">{entry.attachments.files.map((file, i) => <li key={i} className="break-words">{file.name}</li>)}</ul>
           <p className="text-sm">{t("Bruk disse filene, eller velg et nytt sett nedenfor. Nye filer erstatter dette settet i gjennomgangen.", "Reuse these files, or select a new set below. New files replace this set for the review.")}</p>
-          <Button disabled={uploading} onClick={reuseChatFiles}>{t("Fortsett med vedleggene fra chatten", "Continue with chat attachments")}</Button>
+          <Button disabled={uploading || files.length>0} onClick={reuseChatFiles}>{t("Fortsett med vedleggene", "Continue with these files")}</Button>
           <Button variant="ghost" disabled={uploading} onClick={() => setEntry(previous => ({ ...previous, attachments: null }))}>{t("Fjern vedlegg fra denne saken", "Remove attachments from this case")}</Button>
         </section>}
         {error && <p role="alert" className="bg-amber-50 border border-amber-200 rounded-xl p-4 text-sm">{error}</p>}
-        {uploaded && <div className="panel p-4"><p>{t("Lastet opp:", "Uploaded:")} {uploaded.names.join(", ")}</p><Button onClick={() => onContinue(uploaded.session)}>{t("Fortsett med disse filene", "Continue with these files")}</Button></div>}
+        {uploaded && <div className="panel p-4"><p>{t("Lastet opp:", "Uploaded:")} {uploaded.names.join(", ")}</p><Button disabled={uploading} onClick={() => onContinue(uploaded.session,review,uploaded.names)}>{t("Fortsett med disse filene", "Continue with these files")}</Button></div>}
         <div>
           <h2 className="text-[22px] font-bold tracking-tight">{t("Last opp tegninger", "Upload drawings")}</h2>
           <p className="text-sm text-gray-500 mt-1">
-            {t("Du kan hoppe over dette for en foreløpig vurdering. Kommunen kan kreve tegninger før innsending. Begge AI-rollene kan lese PDF, PNG og JPG. Maks 6 filer, 10 MB per fil og 20 MB totalt. PDF-er må være uten passord.", "You can skip this for a preliminary assessment. The municipality may require drawings before submission. Both AI roles can read PDF, PNG and JPG. Maximum 6 files, 10 MB each and 20 MB total. PDFs must not be password protected.")}
+            {t("Du kan hoppe over dette for en foreløpig vurdering. Kommunen kan kreve tegninger før innsending. KI-rådgiveren kan lese PDF, PNG og JPG. Maks 6 filer, 10 MB per fil og 20 MB totalt. PDF-er må være uten passord.", "You can skip this for a preliminary assessment. The municipality may require drawings before submission. The AI adviser can read PDF, PNG and JPG. Maximum 6 files, 10 MB each and 20 MB total. PDFs must not be password protected.")}
           </p>
         </div>
 
@@ -124,7 +131,7 @@ export function DrawingUpload({ onContinue, onBack, hints }: Props) {
           onDrop={handleDrop}
           onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
           onDragLeave={() => setDragging(false)}
-          onClick={() => inputRef.current?.click()}
+          onClick={() => { if (!uploading) inputRef.current?.click(); }}
           role="button"
           tabIndex={0}
           onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); inputRef.current?.click(); } }}
@@ -149,7 +156,8 @@ export function DrawingUpload({ onContinue, onBack, hints }: Props) {
             multiple
             accept="image/png,image/jpeg,.pdf"
             className="hidden"
-            onChange={(e) => addFiles(e.target.files)}
+            disabled={uploading}
+            onChange={(e) => { addFiles(e.target.files); e.target.value = ""; }}
           />
         </div>
 
@@ -160,7 +168,7 @@ export function DrawingUpload({ onContinue, onBack, hints }: Props) {
                 key={f.name}
                 file={f}
                 last={i === files.length - 1}
-                onRemove={() => { setUploaded(null); setFiles((prev) => prev.filter((x) => x.name !== f.name)); }}
+                onRemove={() => { if (uploading) return; setUploaded(null); setFiles((prev) => prev.filter((x) => x.name !== f.name)); }}
               />
             ))}
           </div>
@@ -171,9 +179,9 @@ export function DrawingUpload({ onContinue, onBack, hints }: Props) {
             {uploading ? (
               t("Laster opp…", "Uploading…")
             ) : files.length > 0 ? (
-              <>{t("Fortsett til AI-gjennomgang", "Continue to AI review")} <ArrowRight /></>
+              <>{review ? t("Fortsett til KI-gjennomgang", "Continue to AI review") : t("Legg ved og kontroller","Attach and review")} <ArrowRight /></>
             ) : (
-              <>{t("Fortsett uten tegninger", "Continue without drawings")} <ArrowRight /></>
+              <>{review ? t("KI-gjennomgang uten tegninger", "AI review without drawings") : t("Fortsett uten tegninger", "Continue without drawings")} <ArrowRight /></>
             )}
           </Button>
         </div>
@@ -191,6 +199,7 @@ function FileRow({
   last: boolean;
   onRemove: () => void;
 }) {
+  const t = useT();
   return (
     <div
       className={`flex items-center gap-3 px-4 py-3 ${last ? "" : "border-b border-gray-100"}`}
@@ -204,7 +213,7 @@ function FileRow({
       </div>
       <button
         onClick={onRemove}
-        aria-label={`Fjern ${file.name}`}
+        aria-label={t("Fjern ","Remove ")+file.name}
         className="text-gray-400 hover:text-red-500 transition-colors p-1"
       >
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
